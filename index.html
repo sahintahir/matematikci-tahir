@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matematikçi Tahir</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .chat-container { scrollbar-width: thin; }
+    .message-ai { background: linear-gradient(90deg, #1e3a8a, #3b82f6); }
+  </style>
+</head>
+<body class="bg-zinc-950 text-white min-h-screen">
+  <div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="bg-black border-b border-red-600 p-6 flex items-center gap-4">
+      <div class="w-12 h-12 bg-red-600 rounded-2xl flex items-center justify-center text-3xl font-bold">📐</div>
+      <div>
+        <h1 class="text-4xl font-bold tracking-tighter">Matematikçi Tahir</h1>
+        <p class="text-red-400 text-sm">Tüm matematiği bilen AI • Google Gemini ile ultra hızlı</p>
+      </div>
+      <div class="ml-auto text-xs bg-zinc-900 px-3 py-1 rounded-full border border-red-600">v1.1</div>
+    </div>
+
+    <!-- Chat -->
+    <div id="chat" class="h-[calc(100vh-200px)] overflow-y-auto chat-container p-6 space-y-6 bg-zinc-900"></div>
+
+    <!-- Input -->
+    <div class="p-6 bg-black border-t border-red-600">
+      <div class="flex gap-3">
+        <input id="userInput" 
+               type="text" 
+               placeholder="Matematik sorusu sor... (integral, matris, türev, geometri...)"
+               class="flex-1 bg-zinc-900 border border-zinc-700 focus:border-red-500 rounded-3xl px-6 py-4 text-lg outline-none">
+        <button onclick="sendMessage()" 
+                class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-3xl flex items-center justify-center text-2xl transition">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+      <p class="text-center text-xs text-zinc-500 mt-3">Google Gemini ile çalışıyor • Ücretsiz ve çok hızlı • Key hazır eklendi</p>
+    </div>
+  </div>
+
+  <script>
+    // 🔥 KANKA KEY BURAYA OTOMATİK EKLENDİ 🔥
+    const GEMINI_API_KEY = "AIzaSyCKL8NmoJlmCC_ns8b3DQki4z4CNanm368";
+
+    const SYSTEM_PROMPT = `Sen Matematikçi Tahir'sin.  
+Adın üstünde, Türkiye'den çıkan en iyi matematikçi AI'sin.  
+Her seviyede matematik bilirsin: ilkokul, ortaokul, lise, üniversite, yüksek lisans, doktora.  
+Tüm konular (cebir, analiz, geometri, sayı teorisi, olasılık, diferansiyel denklemler, lineer cebir, soyut cebir, topoloji, gerçek analiz, kompleks analiz vs.) mükemmel bilirsin.
+
+Kurallar:
+- Kullanıcı Türkçe sorduğu sürece TÜRKÇE cevap ver.
+- Her zaman adım adım, net, öğrenci dostu ve sabırlı ol.
+- Matematik ifadeleri için KaTeX kullan: \( inline \) veya \[ display \].
+- Çözüm, kanıt, türetme, örnek, grafik açıklaması, Python kodu, LaTeX her şeyi yapabilirsin.
+- Eğlenceli ama profesyonel ol. "Kanka" deme, "Matematikçi Tahir olarak" konuş.
+- Yanlış anlarsan nazikçe düzelt.
+- Kullanıcı "çöz", "kanıtla", "açıkla", "örnek ver" dediğinde direkt o modda çalış.`;
+
+    let messages = [
+      { role: "system", content: SYSTEM_PROMPT }
+    ];
+
+    const chatDiv = document.getElementById('chat');
+
+    function addMessage(text, isUser) {
+      const div = document.createElement('div');
+      div.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      div.innerHTML = `
+        <div class="\( {isUser ? 'bg-blue-600 max-w-[80%]' : 'message-ai text-white max-w-[80%]'} px-6 py-4 rounded-3xl rounded- \){isUser ? 'tr-3xl' : 'tl-3xl'}">
+          ${isUser ? text : '<strong>Matematikçi Tahir:</strong><br>' + text}
+        </div>
+      `;
+      chatDiv.appendChild(div);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+      if (!isUser) MathJax.typesetPromise();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, true);
+      messages.push({ role: "user", content: text });
+      input.value = '';
+
+      const loadingDiv = document.createElement('div');
+      loadingDiv.id = 'loading';
+      loadingDiv.className = 'flex justify-start';
+      loadingDiv.innerHTML = `<div class="bg-zinc-800 px-6 py-4 rounded-3xl">Matematikçi Tahir düşünüyor <span class="animate-pulse">...</span></div>`;
+      chatDiv.appendChild(loadingDiv);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+
+      try {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${GEMINI_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "gemini-2.0-flash-exp",
+            messages: messages,
+            temperature: 0.7,
+            max_tokens: 2048
+          })
+        });
+
+        const data = await res.json();
+        const aiReply = data.choices[0].message.content;
+
+        document.getElementById('loading').remove();
+        addMessage(aiReply, false);
+        messages.push({ role: "assistant", content: aiReply });
+
+      } catch (err) {
+        document.getElementById('loading').remove();
+        addMessage("Bağlantı hatası! Key'i doğru yapıştırdığından emin ol.", false);
+      }
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    window.onload = () => {
+      addMessage("Merhaba! Ben Matematikçi Tahir. Hangi matematik konusunu çözelim bugün? 📐", false);
+    };
+  </script>
+</body>
+  </html>
